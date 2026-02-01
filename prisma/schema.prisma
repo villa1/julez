@@ -1,0 +1,346 @@
+// Prisma Schema for MySQL Migration
+// Migrated from Supabase PostgreSQL
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ============= ENUMS =============
+
+enum AppRole {
+  admin
+  moderator
+  user
+}
+
+enum ArticleCategory {
+  portfolio
+  knowledge
+}
+
+enum ArticleType {
+  logistics
+  b2b_supply
+  facility
+  care
+  business
+  faq
+}
+
+enum CareDifficulty {
+  beginner
+  intermediate
+  advanced
+}
+
+enum GrowthRate {
+  slow
+  moderate
+  fast
+}
+
+enum HumidityLevel {
+  low
+  medium
+  high
+}
+
+enum Lifespan {
+  annual
+  perennial
+  biennial
+}
+
+enum LightRequirement {
+  low
+  bright_indirect
+  full_sun
+  partial_shade
+}
+
+enum MandatoryPageType {
+  about_us        @map("about-us")
+  cookie_policy   @map("cookie-policy")
+  return_policy   @map("return-policy")
+  privacy_policy  @map("privacy-policy")
+  terms_conditions @map("terms-conditions")
+  shipping_policy @map("shipping-policy")
+  faq
+  contact
+  custom
+}
+
+enum ShippingRisk {
+  low
+  medium
+  high
+}
+
+enum StockStatus {
+  available
+  limited
+  preorder
+  sold_out
+}
+
+enum WateringAmount {
+  light
+  moderate
+  heavy
+}
+
+// ============= MODELS =============
+
+/// User roles for authentication and authorization
+model UserRole {
+  id        String   @id @default(uuid()) @db.VarChar(36)
+  userId    String   @map("user_id") @db.VarChar(36)
+  role      AppRole
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([userId, role])
+  @@map("user_roles")
+}
+
+/// Customer profile information linked to auth users
+model CustomerProfile {
+  id        String   @id @default(uuid()) @db.VarChar(36)
+  userId    String?  @unique @map("user_id") @db.VarChar(36)
+  email     String?  @db.VarChar(255)
+  fullName  String?  @map("full_name") @db.VarChar(255)
+  phone     String?  @db.VarChar(50)
+  address   String?  @db.Text
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("customer_profiles")
+}
+
+/// Plant varieties (top-level category)
+model Variety {
+  id          String    @id @default(uuid()) @db.VarChar(36)
+  name        String    @db.VarChar(255)
+  description String?   @db.Text
+  icon        String?   @default("leaf") @db.VarChar(50)
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  // Relations
+  species Species[]
+  plants  Plant[]
+
+  @@map("varieties")
+}
+
+/// Plant species (sub-category under variety)
+model Species {
+  id          String   @id @default(uuid()) @db.VarChar(36)
+  name        String   @db.VarChar(255)
+  description String?  @db.Text
+  varietyId   String?  @map("variety_id") @db.VarChar(36)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  variety Variety? @relation(fields: [varietyId], references: [id], onDelete: SetNull)
+  plants  Plant[]
+
+  @@map("species")
+}
+
+/// Main plants catalog
+model Plant {
+  id                     String           @id @default(uuid()) @db.VarChar(36)
+  name                   String           @db.VarChar(255)
+  scientificName         String?          @map("scientific_name") @db.VarChar(255)
+  localName              String?          @map("local_name") @db.VarChar(255)
+  description            String?          @db.Text
+  price                  Decimal?         @db.Decimal(12, 2)
+  wholesalePrice         Decimal?         @map("wholesale_price") @db.Decimal(12, 2)
+  stock                  Int?             @default(0)
+  stockStatus            StockStatus?     @default(available) @map("stock_status")
+  minOrderQty            Int?             @default(1) @map("min_order_qty")
+  varietyId              String?          @map("variety_id") @db.VarChar(36)
+  speciesId              String?          @map("species_id") @db.VarChar(36)
+  imageUrl               String?          @map("image_url") @db.Text
+  sku                    String?          @db.VarChar(100)
+  batchNumber            String?          @map("batch_number") @db.VarChar(100)
+  availabilityNote       String?          @map("availability_note") @db.Text
+  tags                   Json?            @db.Json // Array stored as JSON in MySQL
+  isFeatured             Boolean?         @default(false) @map("is_featured")
+  
+  // Care Information
+  careDifficulty         CareDifficulty?  @map("care_difficulty")
+  careTips               String?          @map("care_tips") @db.Text
+  growthRate             GrowthRate?      @map("growth_rate")
+  humidity               HumidityLevel?
+  lifespan               Lifespan?
+  lightRequirement       LightRequirement? @map("light_requirement")
+  wateringAmount         WateringAmount?  @map("watering_amount")
+  wateringFrequency      String?          @map("watering_frequency") @db.VarChar(100)
+  matureSizeDescription  String?          @map("mature_size_description") @db.Text
+  physicalSpecs          Json?            @map("physical_specs") @db.Json
+  
+  // Safety Information
+  isToxic                Boolean?         @default(false) @map("is_toxic")
+  petSafe                Boolean?         @default(true) @map("pet_safe")
+  childSafe              Boolean?         @default(true) @map("child_safe")
+  toxicityDetails        String?          @map("toxicity_details") @db.Text
+  
+  // Shipping Information
+  isFragile              Boolean?         @default(false) @map("is_fragile")
+  requiresHeatPack       Boolean?         @default(false) @map("requires_heat_pack")
+  shippingRisk           ShippingRisk?    @map("shipping_risk")
+  packagingNotes         String?          @map("packaging_notes") @db.Text
+  
+  createdAt              DateTime         @default(now()) @map("created_at")
+  updatedAt              DateTime         @updatedAt @map("updated_at")
+
+  // Relations
+  variety Variety?     @relation(fields: [varietyId], references: [id], onDelete: SetNull)
+  species Species?     @relation(fields: [speciesId], references: [id], onDelete: SetNull)
+  images  PlantImage[]
+
+  @@index([varietyId])
+  @@index([speciesId])
+  @@index([stockStatus])
+  @@index([isFeatured])
+  @@map("plants")
+}
+
+/// Plant images gallery
+model PlantImage {
+  id        String   @id @default(uuid()) @db.VarChar(36)
+  plantId   String   @map("plant_id") @db.VarChar(36)
+  imageUrl  String   @map("image_url") @db.Text
+  isPrimary Boolean  @default(false) @map("is_primary")
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  // Relations
+  plant Plant @relation(fields: [plantId], references: [id], onDelete: Cascade)
+
+  @@index([plantId])
+  @@map("plant_images")
+}
+
+/// Articles for portfolio and knowledge base
+model Article {
+  id            String          @id @default(uuid()) @db.VarChar(36)
+  title         String          @db.VarChar(255)
+  slug          String          @unique @db.VarChar(255)
+  excerpt       String?         @db.Text
+  content       String?         @db.LongText
+  featuredImage String?         @map("featured_image") @db.Text
+  category      ArticleCategory
+  articleType   ArticleType     @map("article_type")
+  isPublished   Boolean?        @default(false) @map("is_published")
+  isFeatured    Boolean?        @default(false) @map("is_featured")
+  publishedAt   DateTime?       @map("published_at")
+  authorName    String?         @map("author_name") @db.VarChar(255)
+  viewCount     Int?            @default(0) @map("view_count")
+  createdAt     DateTime        @default(now()) @map("created_at")
+  updatedAt     DateTime        @updatedAt @map("updated_at")
+
+  // Relations
+  images ArticleImage[]
+
+  @@index([category])
+  @@index([articleType])
+  @@index([isPublished])
+  @@map("articles")
+}
+
+/// Article images gallery
+model ArticleImage {
+  id        String   @id @default(uuid()) @db.VarChar(36)
+  articleId String   @map("article_id") @db.VarChar(36)
+  imageUrl  String   @map("image_url") @db.Text
+  caption   String?  @db.Text
+  sortOrder Int?     @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  // Relations
+  article Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@index([articleId])
+  @@map("article_images")
+}
+
+/// Hero sections for dynamic page headers
+model HeroSection {
+  id              String   @id @default(uuid()) @db.VarChar(36)
+  pageSlug        String   @map("page_slug") @db.VarChar(100)
+  title           String   @db.VarChar(255)
+  subtitle        String?  @db.VarChar(500)
+  description     String?  @db.Text
+  buttonText      String?  @map("button_text") @db.VarChar(100)
+  buttonLink      String?  @map("button_link") @db.VarChar(255)
+  imageUrl        String?  @map("image_url") @db.Text
+  backgroundColor String?  @map("background_color") @db.VarChar(50)
+  isActive        Boolean  @default(true) @map("is_active")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@index([pageSlug])
+  @@index([isActive])
+  @@map("hero_sections")
+}
+
+/// Mandatory/legal pages content
+model MandatoryPage {
+  id              String            @id @default(uuid()) @db.VarChar(36)
+  title           String            @db.VarChar(255)
+  slug            String            @unique @db.VarChar(255)
+  subtitle        String?           @db.VarChar(500)
+  content         String?           @db.LongText
+  pageType        MandatoryPageType @default(custom) @map("page_type")
+  isPublished     Boolean           @default(false) @map("is_published")
+  isRequired      Boolean           @default(false) @map("is_required")
+  sortOrder       Int               @default(0) @map("sort_order")
+  metaTitle       String?           @map("meta_title") @db.VarChar(255)
+  metaDescription String?           @map("meta_description") @db.Text
+  createdAt       DateTime          @default(now()) @map("created_at")
+  updatedAt       DateTime          @updatedAt @map("updated_at")
+
+  @@index([pageType])
+  @@index([isPublished])
+  @@map("mandatory_pages")
+}
+
+/// Dynamic page content sections
+model PageContent {
+  id         String   @id @default(uuid()) @db.VarChar(36)
+  pageSlug   String   @map("page_slug") @db.VarChar(100)
+  sectionKey String   @map("section_key") @db.VarChar(100)
+  title      String?  @db.VarChar(255)
+  subtitle   String?  @db.VarChar(500)
+  content    Json     @default("{}") @db.Json
+  isActive   Boolean  @default(true) @map("is_active")
+  sortOrder  Int      @default(0) @map("sort_order")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@unique([pageSlug, sectionKey])
+  @@index([pageSlug])
+  @@index([isActive])
+  @@map("page_content")
+}
+
+/// Global site settings
+model SiteSetting {
+  id           String   @id @default(uuid()) @db.VarChar(36)
+  settingKey   String   @unique @map("setting_key") @db.VarChar(100)
+  settingValue Json     @default("{}") @map("setting_value") @db.Json
+  settingType  String   @default("text") @map("setting_type") @db.VarChar(50)
+  description  String?  @db.Text
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@map("site_settings")
+}

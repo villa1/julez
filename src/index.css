@@ -1,0 +1,225 @@
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap');
+
+@tailwind base;
+
+/* Hide scrollbar for Chrome, Safari and Opera */
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+/* Hide scrollbar for IE, Edge and Firefox */
+.scrollbar-hide {
+  -ms-overflow-style: none;  /* IE and Edge */
+  scrollbar-width: none;  /* Firefox */
+}
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 40 20% 98%;
+    --foreground: 150 25% 15%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 150 25% 15%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 150 25% 15%;
+
+    --primary: 152 44% 22%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 150 15% 95%;
+    --secondary-foreground: 150 25% 15%;
+
+    --muted: 150 10% 94%;
+    --muted-foreground: 150 10% 45%;
+
+    --accent: 150 30% 90%;
+    --accent-foreground: 152 44% 22%;
+
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 150 15% 88%;
+    --input: 150 15% 88%;
+    --ring: 152 44% 22%;
+
+    --radius: 0.75rem;
+
+    /* Custom nursery palette */
+    --forest: 152 44% 22%;
+    --forest-light: 150 30% 90%;
+    --forest-dark: 152 50% 15%;
+    --cream: 40 30% 96%;
+    --sage: 145 20% 75%;
+    --earth: 30 15% 35%;
+
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 240 5.3% 26.1%;
+    --sidebar-primary: 152 44% 22%;
+    --sidebar-primary-foreground: 0 0% 98%;
+    --sidebar-accent: 150 30% 90%;
+    --sidebar-accent-foreground: 152 44% 22%;
+    --sidebar-border: 150 15% 88%;
+    --sidebar-ring: 152 44% 22%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-serif;
+  }
+
+  /* LOCKED: Section = structural only, no spacing */
+  section {
+    margin: 0;
+    padding: 0;
+  }
+}
+
+@layer utilities {
+  .text-gradient {
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-primary to-accent-foreground;
+  }
+
+  .glass-card {
+    @apply bg-white/80 backdrop-blur-sm border border-border/50 shadow-sm;
+  }
+
+  /* Section highlight animation - Enhanced pulse with entrance effect */
+  .section-highlight {
+    animation: section-pulse 1.5s ease-out, section-entrance 0.4s ease-out;
+  }
+
+  @keyframes section-pulse {
+    0% {
+      box-shadow: 0 0 0 0 hsl(var(--primary) / 0.5);
+    }
+    25% {
+      box-shadow: 0 0 0 12px hsl(var(--primary) / 0.25);
+    }
+    50% {
+      box-shadow: 0 0 0 20px hsl(var(--primary) / 0.1);
+    }
+    100% {
+      box-shadow: 0 0 0 0 hsl(var(--primary) / 0);
+    }
+  }
+
+  @keyframes section-entrance {
+    0% {
+      transform: scale(0.98);
+      opacity: 0.8;
+    }
+    50% {
+      transform: scale(1.01);
+    }
+    100% {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+
+  /* Sidebar dynamic positioning - Container-aware */
+  .pdp-sidebar-position {
+    left: max(1rem, calc((100vw - 1280px) / 2 - 3.5rem));
+  }
+
+  @media (min-width: 1536px) {
+    .pdp-sidebar-position {
+      left: max(2rem, calc((100vw - 1280px) / 2 - 4rem));
+    }
+  }
+
+  /* LAYOUT FLOW SYSTEM - Anti gap silent */
+  .layout-flow > * + * {
+    margin-top: var(--flow-space, 0);
+  }
+
+  /* SECTION PADDING - Explicit contract */
+  .section-padding {
+    padding-block: var(--section-padding, 0);
+  }
+
+  /* ========================================
+     GLOBAL LAYOUT SYSTEM
+     Navbar height: top-bar(32px) + header(64px) = 96px
+     When scrolled: header only = 64px
+     Section gap: ~2cm = 2rem
+     ======================================== */
+  
+  /* Main content wrapper - accounts for fixed navbar */
+  .main-content {
+    padding-top: calc(32px + 64px + 2rem); /* top-bar + header + 2cm spacing */
+    padding-bottom: 2rem;
+  }
+
+  /* Hero sections - consistent spacing */
+  .hero-section {
+    padding-top: 0;
+    padding-bottom: 2rem; /* 2cm gap after hero */
+  }
+
+  /* Section spacing - consistent gap between sections (~2cm) */
+  .section-gap {
+    padding-block: 3rem;
+  }
+
+  @media (min-width: 768px) {
+    .main-content {
+      padding-top: calc(32px + 64px + 2.5rem);
+      /* No left padding here - handled by sidebar-aware-content */
+      padding-left: 0;
+    }
+    
+    .section-gap {
+      padding-block: 4rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .main-content {
+      padding-left: 0; /* Handled by sidebar-aware-content */
+    }
+  }
+
+  /* Safe area for iOS devices with notch/home indicator */
+  .safe-area-bottom {
+    padding-bottom: env(safe-area-inset-bottom, 0);
+  }
+
+  /* Add bottom padding to main content on mobile phones to account for bottom nav */
+  @media (max-width: 479px) {
+    .main-content {
+      padding-bottom: calc(3.5rem + 16px); /* bottom nav height + extra spacing */
+      padding-left: 0; /* no sidebar on mobile */
+    }
+  }
+
+  /* Sidebar-aware container - only on tablet (480-1024px) */
+  .sidebar-aware-content {
+    /* Smooth spring-like transition matching sidebar animation */
+    transition: padding-left 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+    padding-left: 0;
+  }
+
+  /* Tablet only: 480px to 1024px - sidebar visible */
+  @media (min-width: 480px) and (max-width: 1024px) {
+    .sidebar-aware-content {
+      padding-left: 3.5rem; /* collapsed sidebar width = 56px */
+    }
+    
+    .sidebar-aware-content.sidebar-expanded {
+      padding-left: 14rem; /* expanded sidebar width = 224px */
+    }
+  }
+}
